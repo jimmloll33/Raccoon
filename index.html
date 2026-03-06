@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Raccoon Runner</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+}
+
+canvas{
+display:block;
+margin:auto;
+background:white;
+}
+</style>
+
+</head>
+<body>
+
+<canvas id="game" width="900" height="300"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let gravity = 0.6;
+let speed = 6;
+let score = 0;
+let night = false;
+let gameOver = false;
+
+const raccoonImg = new Image();
+raccoonImg.src = "raccoon.png";
+
+let player = {
+x:60,
+y:210,
+width:50,
+height:50,
+velocity:0,
+jumping:false
+};
+
+let obstacles = [];
+
+function spawnObstacle(){
+
+let type = Math.random();
+
+let obstacle;
+
+if(type < 0.33){
+
+obstacle = {
+x:canvas.width,
+y:220,
+width:30,
+height:40,
+type:"ground"
+};
+
+}
+else if(type < 0.66){
+
+obstacle = {
+x:canvas.width,
+y:0,
+width:40,
+height:90,
+type:"top"
+};
+
+}
+else{
+
+obstacle = {
+x:canvas.width,
+y:160,
+width:35,
+height:25,
+type:"flying"
+};
+
+}
+
+obstacles.push(obstacle);
+
+}
+
+setInterval(spawnObstacle,1500);
+
+function drawPlayer(){
+
+ctx.drawImage(
+raccoonImg,
+player.x,
+player.y,
+player.width,
+player.height
+);
+
+}
+
+function drawGround(){
+
+ctx.fillStyle = night ? "white" : "black";
+ctx.fillRect(0,260,canvas.width,4);
+
+}
+
+function drawObstacles(){
+
+obstacles.forEach(o=>{
+
+if(o.type==="flying"){
+ctx.fillStyle="red";
+}else{
+ctx.fillStyle="green";
+}
+
+ctx.fillRect(o.x,o.y,o.width,o.height);
+
+o.x -= speed;
+
+if(
+player.x < o.x + o.width &&
+player.x + player.width > o.x &&
+player.y < o.y + o.height &&
+player.y + player.height > o.y
+){
+gameOver = true;
+}
+
+});
+
+}
+
+function updatePlayer(){
+
+player.velocity += gravity;
+player.y += player.velocity;
+
+if(player.y >= 210){
+player.y = 210;
+player.velocity = 0;
+player.jumping = false;
+}
+
+}
+
+function drawScore(){
+
+ctx.fillStyle = night ? "white" : "black";
+ctx.font = "20px Arial";
+ctx.fillText("Score: "+score,760,30);
+
+}
+
+function updateDifficulty(){
+
+if(score % 500 === 0){
+speed += 0.5;
+}
+
+if(score % 2000 === 0){
+night = !night;
+}
+
+}
+
+function drawBackground(){
+
+if(night){
+canvas.style.background = "black";
+}else{
+canvas.style.background = "white";
+}
+
+}
+
+function loop(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+drawBackground();
+drawGround();
+drawPlayer();
+drawObstacles();
+updatePlayer();
+drawScore();
+
+if(!gameOver){
+
+score++;
+updateDifficulty();
+requestAnimationFrame(loop);
+
+}
+else{
+
+ctx.fillStyle = night ? "white" : "black";
+ctx.font="40px Arial";
+ctx.fillText("GAME OVER",350,140);
+
+ctx.font="20px Arial";
+ctx.fillText("Press SPACE to restart",340,180);
+
+}
+
+}
+
+document.addEventListener("keydown",(e)=>{
+
+if(e.code==="Space"){
+
+if(!player.jumping){
+player.velocity = -12;
+player.jumping = true;
+}
+
+if(gameOver){
+location.reload();
+}
+
+}
+
+});
+
+loop();
+
+</script>
+
+</body>
+</html>
